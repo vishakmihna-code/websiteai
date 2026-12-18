@@ -174,9 +174,7 @@ white-space:pre-wrap;
 overflow-wrap:anywhere;
 }
 
-.user .bubble{
-background:#302752;
-}
+.user .bubble{background:#302752}
 
 .input-area{
 padding:12px 15px 18px;
@@ -222,6 +220,8 @@ font-size:19px;
 cursor:pointer;
 }
 
+.send:disabled{opacity:.5;cursor:not-allowed}
+
 .note{
 font-size:10px;
 color:#777b91;
@@ -241,7 +241,6 @@ margin-top:10px;
 </head>
 
 <body>
-
 <div class="app">
 
 <header>
@@ -261,13 +260,9 @@ margin-top:10px;
 </header>
 
 <main class="chat" id="chat">
-
 <div class="welcome" id="welcome">
-
 <div class="logo-circle">✦</div>
-
 <h1>Hello, <span>Learner!</span></h1>
-
 <p>
 I'm AREANLEHVA AI.<br>
 Your personal assistant for learning, studying<br>
@@ -275,7 +270,6 @@ and exploring new ideas.
 </p>
 
 <div class="suggestions">
-
 <button class="suggestion" onclick="ask('Explain Python programming for beginners')">
 <strong>💻 Learn Coding</strong>
 <small>Start learning Python</small>
@@ -295,38 +289,33 @@ and exploring new ideas.
 <strong>🧠 Take a Quiz</strong>
 <small>Test your knowledge</small>
 </button>
-
 </div>
 </div>
-
 </main>
 
 <div class="input-area">
-
 <div class="input-box">
 <textarea id="prompt"
 placeholder="Ask anything about your studies..."
 rows="1"></textarea>
-
-<button class="send" onclick="sendMessage()">↑</button>
+<button class="send" id="sendButton" onclick="sendMessage()">↑</button>
 </div>
-
 <div class="note">
 AREANLEHVA AI can make mistakes. Check important answers.
 </div>
-
 </div>
 
 </div>
 
 <script>
-
 const chat=document.getElementById("chat");
 const promptInput=document.getElementById("prompt");
 const language=document.getElementById("language");
+const sendButton=document.getElementById("sendButton");
+
+const API_URL="https://areanlehva-ai-backend.onrender.com/api/chat";
 
 function addMessage(text,type){
-
 const message=document.createElement("div");
 message.className="message "+type;
 
@@ -340,7 +329,6 @@ bubble.textContent=text;
 
 message.appendChild(avatar);
 message.appendChild(bubble);
-
 chat.appendChild(message);
 chat.scrollTop=chat.scrollHeight;
 }
@@ -350,11 +338,10 @@ promptInput.value=text;
 sendMessage();
 }
 
-function sendMessage(){
-
+async function sendMessage(){
 const text=promptInput.value.trim();
 
-if(!text)return;
+if(!text || sendButton.disabled)return;
 
 const selectedLanguage=language.value;
 
@@ -362,40 +349,66 @@ const welcome=document.getElementById("welcome");
 if(welcome)welcome.remove();
 
 addMessage(text,"user");
-
 promptInput.value="";
+
+sendButton.disabled=true;
 
 const typing=document.createElement("div");
 typing.className="message";
 typing.id="typing";
-
 typing.innerHTML=
 '<div class="avatar">✦</div>'+
-'<div class="bubble typing">Preparing your learning response...</div>';
+'<div class="bubble typing">AREANLEHVA AI is thinking...</div>';
 
 chat.appendChild(typing);
 chat.scrollTop=chat.scrollHeight;
 
-// Demo response until real AI is connected
-setTimeout(()=>{
+try{
+const response=await fetch(API_URL,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:text,
+language:selectedLanguage
+})
+});
 
+const data=await response.json();
+
+if(!response.ok){
+throw new Error(data.error || "AI request failed");
+}
+
+if(!data.reply){
+throw new Error("Empty AI response");
+}
+
+addMessage(data.reply,"assistant");
+
+}catch(error){
+console.error("Chat error:",error);
+
+let errorMessage="Sorry! Something went wrong. Please try again.";
+
+if(error instanceof TypeError){
+errorMessage="Connection failed. Please check the internet or try again later.";
+}
+
+addMessage(errorMessage,"assistant");
+
+}finally{
 const oldTyping=document.getElementById("typing");
 if(oldTyping)oldTyping.remove();
 
-addMessage(
-"Welcome to AREANLEHVA AI!\n\n"+
-"Your question: "+text+
-"\n\nLanguage: "+selectedLanguage+
-"\n\nOur chat interface is working! The next development stage is connecting a real AI model so I can understand and answer your questions.",
-"assistant"
-);
-
-},900);
-
+sendButton.disabled=false;
+promptInput.focus();
+chat.scrollTop=chat.scrollHeight;
+}
 }
 
 function newChat(){
-
 chat.innerHTML="";
 
 const welcome=document.createElement("div");
@@ -407,10 +420,18 @@ welcome.innerHTML=`
 <h1>Hello, <span>Learner!</span></h1>
 <p>I'm AREANLEHVA AI.<br>Your personal learning assistant.</p>
 <div class="suggestions">
-<button class="suggestion" onclick="ask('Explain Python programming')"><strong>💻 Learn Coding</strong><small>Start learning</small></button>
-<button class="suggestion" onclick="ask('Help me with homework')"><strong>📚 Homework Help</strong><small>Understand exercises</small></button>
-<button class="suggestion" onclick="ask('Create a study timetable')"><strong>📅 Study Planner</strong><small>Organise studies</small></button>
-<button class="suggestion" onclick="ask('Give me a quiz')"><strong>🧠 Take a Quiz</strong><small>Test yourself</small></button>
+<button class="suggestion" onclick="ask('Explain Python programming')">
+<strong>💻 Learn Coding</strong><small>Start learning</small>
+</button>
+<button class="suggestion" onclick="ask('Help me with homework')">
+<strong>📚 Homework Help</strong><small>Understand exercises</small>
+</button>
+<button class="suggestion" onclick="ask('Create a study timetable')">
+<strong>📅 Study Planner</strong><small>Organise studies</small>
+</button>
+<button class="suggestion" onclick="ask('Give me a quiz')">
+<strong>🧠 Take a Quiz</strong><small>Test yourself</small>
+</button>
 </div>`;
 
 chat.appendChild(welcome);
@@ -422,7 +443,6 @@ e.preventDefault();
 sendMessage();
 }
 });
-
 </script>
 
 </body>
