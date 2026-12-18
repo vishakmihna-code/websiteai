@@ -3,13 +3,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AREANLEHVA AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0e0b18;color:#fff;font-family:Arial,sans-serif}
+body{margin:0;background:#0e0b18;color:white;font-family:Arial,sans-serif}
 .app{display:flex;height:100vh}
-.sidebar{width:250px;background:#171224;padding:18px;display:flex;flex-direction:column;gap:12px}
+.sidebar{width:245px;background:#171224;padding:18px;display:flex;flex-direction:column;gap:12px}
 .logo{display:flex;align-items:center;gap:9px;color:#c4a5ff;font-weight:bold;font-size:17px;margin-bottom:20px}
 .logo svg{width:43px;height:43px}
 button,select{background:#29213b;color:white;border:1px solid #493960;border-radius:10px;padding:12px;cursor:pointer}
@@ -33,7 +33,6 @@ select{max-width:145px}
 .historybox{background:#191326;width:min(340px,85%);height:100%;padding:20px;overflow:auto}
 .historyitem{display:block;width:100%;text-align:left;margin:8px 0}
 #pdfArea{display:none;padding:20px;background:#211a30;border-top:1px solid #493960}
-#pdfArea select{margin:8px 0}
 #pdfStatus{color:#c4a5ff;font-size:13px}
 @media(max-width:650px){
 .sidebar{width:65px;padding:10px;align-items:center}
@@ -84,9 +83,9 @@ header{padding:13px}
 
 <div id="pdfArea">
 <strong>PDF Notes Generator</strong>
-<p style="font-size:13px;color:#c4b5d9">Upload your study PDF and choose the notes type.</p>
+<p style="font-size:13px;color:#c4b5d9">Upload your study PDF and choose notes type.</p>
 <input type="file" id="pdfFile" accept="application/pdf">
-<br>
+<br><br>
 <select id="noteType">
 <option value="short">Short Notes</option>
 <option value="detailed">Detailed Notes</option>
@@ -121,7 +120,6 @@ header{padding:13px}
 const API="https://areanlehva-ai-backend.onrender.com";
 let chats=JSON.parse(localStorage.getItem("areanlehva_history")||"[]");
 let currentChatId=null;
-
 const messages=document.getElementById("messages");
 
 function saveHistory(){
@@ -160,7 +158,6 @@ async function sendMessage(){
  const input=document.getElementById("messageInput");
  const message=input.value.trim();
  if(!message)return;
-
  input.value="";
  addMessage(message,"user");
 
@@ -168,7 +165,6 @@ async function sendMessage(){
  loading.className="msg ai";
  loading.textContent="Thinking...";
  messages.appendChild(loading);
- messages.scrollTop=messages.scrollHeight;
 
  try{
   const response=await fetch(API+"/api/chat",{
@@ -179,15 +175,13 @@ async function sendMessage(){
     language:document.getElementById("language").value
    })
   });
-
   const data=await response.json();
   loading.remove();
-
   if(!response.ok)throw new Error(data.error||"Request failed");
   addMessage(data.reply||"No response received.","ai");
  }catch(error){
   loading.remove();
-  addMessage("Sorry, something went wrong. Please try again.\n"+error.message,"ai");
+  addMessage("Sorry, something went wrong. Please try again.","ai");
  }
 }
 
@@ -198,10 +192,8 @@ function newChat(){
 }
 
 function showHistory(){
- const panel=document.getElementById("historyPanel");
  const list=document.getElementById("historyList");
  list.innerHTML="";
-
  if(chats.length===0){
   list.textContent="No chat history yet.";
  }else{
@@ -213,7 +205,7 @@ function showHistory(){
    list.appendChild(btn);
   });
  }
- panel.style.display="block";
+ document.getElementById("historyPanel").style.display="block";
 }
 
 function closeHistory(){
@@ -223,7 +215,6 @@ function closeHistory(){
 function openChat(id){
  const chat=chats.find(c=>c.id===id);
  if(!chat)return;
-
  currentChatId=id;
  messages.innerHTML="";
  chat.messages.forEach(m=>addMessage(m.text,m.type,false));
@@ -254,7 +245,7 @@ async function generatePDF(){
   return;
  }
 
- status.textContent="Reading PDF and generating notes...";
+ status.textContent="Generating notes...";
 
  try{
   const pdf=await new Promise((resolve,reject)=>{
