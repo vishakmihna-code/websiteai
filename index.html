@@ -29,7 +29,7 @@ background:#0c0e1b;
 
 header{
 height:65px;
-padding:0 17px;
+padding:0 12px;
 display:flex;
 align-items:center;
 justify-content:space-between;
@@ -37,43 +37,25 @@ border-bottom:1px solid #25283b;
 flex-shrink:0;
 }
 
-.brand{
-font-size:18px;
-font-weight:bold;
-color:#a18aff;
-}
-
+.brand{font-size:17px;font-weight:bold;color:#a18aff}
 .brand span{color:white}
-
-.status{
-font-size:11px;
-color:#7ee5ad;
-margin-top:5px;
-}
+.status{font-size:11px;color:#7ee5ad;margin-top:5px}
 
 .header-right{
 display:flex;
 align-items:center;
-gap:10px;
+gap:7px;
 }
 
-select{
+select,.icon-btn{
 background:#191c30;
 color:white;
 border:1px solid #383b54;
 padding:9px;
 border-radius:9px;
-outline:none;
 }
 
-.icon-btn{
-background:#191c30;
-border:1px solid #34374d;
-color:white;
-padding:9px 12px;
-border-radius:9px;
-cursor:pointer;
-}
+.icon-btn{cursor:pointer}
 
 .chat{
 flex:1;
@@ -96,21 +78,11 @@ display:grid;
 place-items:center;
 font-size:30px;
 margin:0 auto 20px;
-box-shadow:0 0 40px #795cff44;
 }
 
-.welcome h1{
-font-size:27px;
-margin-bottom:12px;
-}
-
+.welcome h1{font-size:27px;margin-bottom:12px}
 .welcome h1 span{color:#a18aff}
-
-.welcome p{
-color:#989bb2;
-font-size:14px;
-line-height:1.7;
-}
+.welcome p{color:#989bb2;font-size:14px;line-height:1.7}
 
 .suggestions{
 display:grid;
@@ -130,18 +102,13 @@ color:white;
 cursor:pointer;
 }
 
-.suggestion:hover{border-color:#9179ff}
-
 .suggestion strong{
 display:block;
 font-size:13px;
 margin-bottom:7px;
 }
 
-.suggestion small{
-color:#999db5;
-font-size:11px;
-}
+.suggestion small{color:#999db5;font-size:11px}
 
 .message{
 display:flex;
@@ -158,7 +125,6 @@ background:#292344;
 display:grid;
 place-items:center;
 flex-shrink:0;
-font-size:15px;
 }
 
 .user .avatar{background:#25405d}
@@ -231,8 +197,73 @@ margin-top:10px;
 
 .typing{color:#a18aff;font-size:13px}
 
+/* HISTORY PANEL */
+
+.history-panel{
+position:fixed;
+inset:0;
+background:#000a;
+z-index:10;
+display:none;
+align-items:center;
+justify-content:center;
+padding:18px;
+}
+
+.history-box{
+width:100%;
+max-width:430px;
+max-height:80vh;
+overflow-y:auto;
+background:#111426;
+border:1px solid #34374d;
+border-radius:17px;
+padding:18px;
+}
+
+.history-heading{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+}
+
+.history-heading h2{
+font-size:19px;
+color:#a18aff;
+}
+
+.history-item{
+width:100%;
+display:block;
+text-align:left;
+background:#191c30;
+color:white;
+border:1px solid #34374d;
+padding:13px;
+border-radius:10px;
+margin-bottom:9px;
+cursor:pointer;
+overflow-wrap:anywhere;
+}
+
+.history-item small{
+display:block;
+color:#999db5;
+margin-top:5px;
+}
+
+.empty-history{
+color:#999db5;
+text-align:center;
+padding:25px 5px;
+font-size:14px;
+}
+
 @media(max-width:420px){
-.brand{font-size:15px}
+.brand{font-size:14px}
+.header-right{gap:5px}
+select,.icon-btn{padding:8px;font-size:12px}
 .suggestions{gap:8px}
 .suggestion{padding:12px}
 .welcome{padding-top:35px}
@@ -241,6 +272,7 @@ margin-top:10px;
 </head>
 
 <body>
+
 <div class="app">
 
 <header>
@@ -250,11 +282,13 @@ margin-top:10px;
 </div>
 
 <div class="header-right">
-<select id="language" aria-label="Language">
+<select id="language">
 <option value="English">English</option>
 <option value="Malayalam">Malayalam</option>
 <option value="Manglish">Manglish</option>
 </select>
+
+<button class="icon-btn" onclick="showHistory()">History</button>
 <button class="icon-btn" onclick="newChat()">＋</button>
 </div>
 </header>
@@ -298,8 +332,10 @@ and exploring new ideas.
 <textarea id="prompt"
 placeholder="Ask anything about your studies..."
 rows="1"></textarea>
+
 <button class="send" id="sendButton" onclick="sendMessage()">↑</button>
 </div>
+
 <div class="note">
 AREANLEHVA AI can make mistakes. Check important answers.
 </div>
@@ -307,7 +343,20 @@ AREANLEHVA AI can make mistakes. Check important answers.
 
 </div>
 
+<!-- HISTORY WINDOW -->
+
+<div class="history-panel" id="historyPanel">
+<div class="history-box">
+<div class="history-heading">
+<h2>Chat History</h2>
+<button class="icon-btn" onclick="closeHistory()">✕</button>
+</div>
+<div id="historyList"></div>
+</div>
+</div>
+
 <script>
+
 const chat=document.getElementById("chat");
 const promptInput=document.getElementById("prompt");
 const language=document.getElementById("language");
@@ -315,7 +364,32 @@ const sendButton=document.getElementById("sendButton");
 
 const API_URL="https://areanlehva-ai-backend.onrender.com/api/chat";
 
-function addMessage(text,type){
+let chatHistory=[];
+
+try{
+chatHistory=JSON.parse(
+localStorage.getItem("areanlehva_history") || "[]"
+);
+if(!Array.isArray(chatHistory)) chatHistory=[];
+}catch(error){
+chatHistory=[];
+}
+
+let currentChatId=null;
+
+function saveHistory(){
+localStorage.setItem(
+"areanlehva_history",
+JSON.stringify(chatHistory)
+);
+}
+
+function getCurrentChat(){
+return chatHistory.find(item=>item.id===currentChatId);
+}
+
+function addMessage(text,type,save=true){
+
 const message=document.createElement("div");
 message.className="message "+type;
 
@@ -330,7 +404,34 @@ bubble.textContent=text;
 message.appendChild(avatar);
 message.appendChild(bubble);
 chat.appendChild(message);
+
 chat.scrollTop=chat.scrollHeight;
+
+if(save){
+let current=getCurrentChat();
+
+if(!current){
+current={
+id:Date.now().toString(),
+title:type==="user"?text.substring(0,35):"New Chat",
+messages:[]
+};
+
+chatHistory.unshift(current);
+currentChatId=current.id;
+}
+
+if(type==="user" && current.messages.length===0){
+current.title=text.substring(0,35);
+}
+
+current.messages.push({
+text:text,
+type:type
+});
+
+saveHistory();
+}
 }
 
 function ask(text){
@@ -339,6 +440,7 @@ sendMessage();
 }
 
 async function sendMessage(){
+
 const text=promptInput.value.trim();
 
 if(!text || sendButton.disabled)return;
@@ -349,8 +451,8 @@ const welcome=document.getElementById("welcome");
 if(welcome)welcome.remove();
 
 addMessage(text,"user");
-promptInput.value="";
 
+promptInput.value="";
 sendButton.disabled=true;
 
 const typing=document.createElement("div");
@@ -364,6 +466,7 @@ chat.appendChild(typing);
 chat.scrollTop=chat.scrollHeight;
 
 try{
+
 const response=await fetch(API_URL,{
 method:"POST",
 headers:{
@@ -388,7 +491,8 @@ throw new Error("Empty AI response");
 addMessage(data.reply,"assistant");
 
 }catch(error){
-console.error("Chat error:",error);
+
+console.error("Chat Error:",error);
 
 let errorMessage="Sorry! Something went wrong. Please try again.";
 
@@ -399,50 +503,126 @@ errorMessage="Connection failed. Please check the internet or try again later.";
 addMessage(errorMessage,"assistant");
 
 }finally{
+
 const oldTyping=document.getElementById("typing");
 if(oldTyping)oldTyping.remove();
 
 sendButton.disabled=false;
 promptInput.focus();
 chat.scrollTop=chat.scrollHeight;
+
 }
 }
 
 function newChat(){
-chat.innerHTML="";
 
-const welcome=document.createElement("div");
-welcome.className="welcome";
-welcome.id="welcome";
+currentChatId=null;
+showWelcome();
+}
 
-welcome.innerHTML=`
+function showWelcome(){
+
+chat.innerHTML=`
+<div class="welcome" id="welcome">
 <div class="logo-circle">✦</div>
 <h1>Hello, <span>Learner!</span></h1>
 <p>I'm AREANLEHVA AI.<br>Your personal learning assistant.</p>
+
 <div class="suggestions">
 <button class="suggestion" onclick="ask('Explain Python programming')">
-<strong>💻 Learn Coding</strong><small>Start learning</small>
+<strong>💻 Learn Coding</strong>
+<small>Start learning</small>
 </button>
-<button class="suggestion" onclick="ask('Help me with homework')">
-<strong>📚 Homework Help</strong><small>Understand exercises</small>
-</button>
-<button class="suggestion" onclick="ask('Create a study timetable')">
-<strong>📅 Study Planner</strong><small>Organise studies</small>
-</button>
-<button class="suggestion" onclick="ask('Give me a quiz')">
-<strong>🧠 Take a Quiz</strong><small>Test yourself</small>
-</button>
-</div>`;
 
-chat.appendChild(welcome);
+<button class="suggestion" onclick="ask('Help me with homework')">
+<strong>📚 Homework Help</strong>
+<small>Understand exercises</small>
+</button>
+
+<button class="suggestion" onclick="ask('Create a study timetable')">
+<strong>📅 Study Planner</strong>
+<small>Organise studies</small>
+</button>
+
+<button class="suggestion" onclick="ask('Give me a quiz')">
+<strong>🧠 Take a Quiz</strong>
+<small>Test yourself</small>
+</button>
+</div>
+</div>`;
 }
 
+function showHistory(){
+
+const list=document.getElementById("historyList");
+list.innerHTML="";
+
+if(chatHistory.length===0){
+
+list.innerHTML='<div class="empty-history">No saved chats yet.</div>';
+
+}else{
+
+chatHistory.forEach(item=>{
+
+const button=document.createElement("button");
+button.className="history-item";
+
+const title=document.createElement("div");
+title.textContent=item.title || "New Chat";
+
+const detail=document.createElement("small");
+detail.textContent=item.messages.length+" messages";
+
+button.appendChild(title);
+button.appendChild(detail);
+
+button.onclick=()=>openChat(item.id);
+
+list.appendChild(button);
+
+});
+
+}
+
+document.getElementById("historyPanel").style.display="flex";
+}
+
+function closeHistory(){
+document.getElementById("historyPanel").style.display="none";
+}
+
+function openChat(id){
+
+const selected=chatHistory.find(item=>item.id===id);
+
+if(!selected)return;
+
+currentChatId=id;
+chat.innerHTML="";
+
+selected.messages.forEach(message=>{
+addMessage(message.text,message.type,false);
+});
+
+closeHistory();
+}
+
+document.getElementById("historyPanel").addEventListener("click",function(e){
+if(e.target===this){
+closeHistory();
+}
+});
+
 promptInput.addEventListener("keydown",function(e){
+
 if(e.key==="Enter"&&!e.shiftKey){
 e.preventDefault();
 sendMessage();
 }
+
 });
+
 </script>
 
 </body>
