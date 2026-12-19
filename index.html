@@ -1,106 +1,701 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AREANLEHVA AI</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+ background:#100d1c;
+ color:#fff;
+ font-family:Arial,sans-serif;
+ height:100vh;
+ display:flex;
+ overflow:hidden;
+}
+
+.sidebar{
+ width:250px;
+ background:#171326;
+ padding:20px;
+ display:flex;
+ flex-direction:column;
+ border-right:1px solid #302744;
+}
+
+.logo{
+ display:flex;
+ align-items:center;
+ gap:9px;
+ color:#c4a5ff;
+ font-size:17px;
+ font-weight:bold;
+ margin-bottom:30px;
+}
+
+.logo svg{width:42px;height:42px}
+
+.sidebtn{
+ width:100%;
+ padding:13px;
+ margin-bottom:12px;
+ border:1px solid #42345e;
+ background:#241d36;
+ color:white;
+ border-radius:10px;
+ cursor:pointer;
+ text-align:left;
+}
+
+.sidebtn:hover{background:#382a51}
+
+.history-title{
+ color:#a99bbf;
+ font-size:12px;
+ margin:22px 0 10px;
+}
+
+#history{
+ overflow-y:auto;
+ flex:1;
+}
+
+.history-item{
+ padding:11px;
+ margin-bottom:7px;
+ background:#211b30;
+ border-radius:8px;
+ cursor:pointer;
+ font-size:13px;
+ overflow:hidden;
+ white-space:nowrap;
+ text-overflow:ellipsis;
+}
+
+.main{
+ flex:1;
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+}
+
+.topbar{
+ height:65px;
+ border-bottom:1px solid #302744;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:0 20px;
+}
+
+.topbar h3{color:#c4a5ff}
+
+select{
+ background:#251e36;
+ color:white;
+ border:1px solid #51406f;
+ border-radius:8px;
+ padding:9px;
+ outline:none;
+}
+
+#chat{
+ flex:1;
+ overflow-y:auto;
+ padding:25px;
+}
+
+.welcome{
+ text-align:center;
+ margin:100px auto 20px;
+ max-width:500px;
+}
+
+.welcome h1{
+ color:#c4a5ff;
+ font-size:30px;
+ margin-bottom:12px;
+}
+
+.welcome p{color:#aaa}
+
+.message{
+ display:flex;
+ gap:12px;
+ margin:20px auto;
+ max-width:850px;
+ align-items:flex-start;
+}
+
+.avatar{
+ width:34px;
+ height:34px;
+ flex-shrink:0;
+ background:#382753;
+ border-radius:50%;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ color:#d4b8ff;
+ font-weight:bold;
+}
+
+.bubble{
+ background:#211b30;
+ border:1px solid #382d4e;
+ padding:14px 17px;
+ border-radius:12px;
+ line-height:1.6;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ max-width:100%;
+}
+
+.message.user{flex-direction:row-reverse}
+
+.message.user .bubble{
+ background:#392755;
+}
+
+.typing{color:#c4a5ff}
+
+.bottom{
+ padding:15px 20px 22px;
+ border-top:1px solid #302744;
+}
+
+.inputbox{
+ max-width:850px;
+ margin:auto;
+ display:flex;
+ gap:10px;
+ background:#211b30;
+ border:1px solid #51406f;
+ padding:10px;
+ border-radius:14px;
+}
+
+#promptInput{
+ flex:1;
+ min-width:0;
+ background:transparent;
+ color:white;
+ border:none;
+ outline:none;
+ font-size:15px;
+ padding:8px;
+}
+
+#sendButton{
+ background:#9b72e8;
+ color:white;
+ border:none;
+ border-radius:10px;
+ padding:0 20px;
+ cursor:pointer;
+ font-weight:bold;
+}
+
+#sendButton:disabled{opacity:.5}
+
+.note-panel{
+ display:none;
+ padding:25px;
+ overflow-y:auto;
+ flex:1;
+}
+
+.note-panel h2{
+ color:#c4a5ff;
+ margin-bottom:20px;
+}
+
+.note-panel input,
+.note-panel select{
+ display:block;
+ margin:15px 0;
+ max-width:100%;
+}
+
+.action{
+ background:#9b72e8;
+ border:none;
+ color:white;
+ padding:12px 20px;
+ border-radius:9px;
+ cursor:pointer;
+ margin-top:10px;
+}
+
+#notesResult{
+ margin-top:20px;
+ white-space:pre-wrap;
+ line-height:1.7;
+ background:#211b30;
+ padding:18px;
+ border-radius:12px;
+ overflow-wrap:anywhere;
+}
+
+@media(max-width:650px){
+ .sidebar{width:65px;padding:10px 7px}
+ .logo span{display:none}
+ .logo{justify-content:center}
+ .sidebtn{
+  font-size:0;
+  text-align:center;
+  padding:12px 4px;
+ }
+ .history-title,#history{display:none}
+ #chat{padding:15px 10px}
+ .welcome{margin-top:80px}
+ .welcome h1{font-size:25px}
+ .topbar{padding:0 12px}
+ .topbar h3{font-size:15px}
+ .bottom{padding:10px}
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+ <div class="logo">
+  <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+   <path d="M17 43 Q10 20 20 9 Q34 12 43 27 Q50 24 57 27 Q67 12 80 9 Q90 20 83 43 Q96 57 87 76 Q77 94 50 94 Q23 94 13 76 Q4 57 17 43Z" fill="#c4a5ff"/>
+   <path d="M25 72 Q50 91 75 72" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+  <span>AREANLEHVA AI</span>
+ </div>
+
+ <button class="sidebtn" onclick="newChat()">＋ New Chat</button>
+ <button class="sidebtn" onclick="showChat()">💬 AI Chat</button>
+ <button class="sidebtn" onclick="showPDF()">📄 PDF Notes</button>
+
+ <div class="history-title">CHAT HISTORY</div>
+ <div id="history"></div>
+
+</aside>
+
+<main class="main">
+
+ <header class="topbar">
+  <h3>AREANLEHVA AI</h3>
+
+  <select id="language">
+   <option value="English">English</option>
+   <option value="Malayalam">Malayalam</option>
+   <option value="Manglish">Manglish</option>
+  </select>
+ </header>
+
+ <section id="chat">
+
+  <div class="welcome" id="welcome">
+   <h1>Hello! 👋</h1>
+   <p>Welcome to AREANLEHVA AI.</p>
+   <p>Your personal AI learning assistant.</p>
+  </div>
+
+ </section>
+
+ <section class="bottom" id="chatBottom">
+  <div class="inputbox">
+   <input id="promptInput"
+    type="text"
+    placeholder="Ask anything..."
+    autocomplete="off">
+
+   <button id="sendButton" onclick="sendMessage()">Send</button>
+  </div>
+ </section>
+
+ <section class="note-panel" id="pdfPanel">
+  <h2>PDF Notes Generator 📄</h2>
+
+  <p>Select a PDF file to generate study notes.</p>
+
+  <input type="file" id="pdfFile" accept=".pdf">
+
+  <select id="noteType">
+   <option value="short">Short Notes</option>
+   <option value="detailed">Detailed Notes</option>
+   <option value="exam">Exam Preparation Notes</option>
+  </select>
+
+  <button class="action" id="pdfButton" onclick="generateNotes()">
+   Generate Notes
+  </button>
+
+  <div id="notesResult"></div>
+ </section>
+
+</main>
+
+<script>
+
+const API_URL =
+ "https://areanlehva-ai-backend.onrender.com/api/chat";
+
+const PDF_URL =
+ "https://areanlehva-ai-backend.onrender.com/api/pdf-notes";
+
+const chat = document.getElementById("chat");
+const promptInput = document.getElementById("promptInput");
+const sendButton = document.getElementById("sendButton");
+const language = document.getElementById("language");
+
+let conversations = [];
+let currentMessages = [];
+
+function addMessage(text, type){
+
+ const message = document.createElement("div");
+ message.className = "message " + (type === "user" ? "user" : "assistant");
+
+ const avatar = document.createElement("div");
+ avatar.className = "avatar";
+ avatar.textContent = type === "user" ? "U" : "✦";
+
+ const bubble = document.createElement("div");
+ bubble.className = "bubble";
+ bubble.textContent = text;
+
+ message.appendChild(avatar);
+ message.appendChild(bubble);
+ chat.appendChild(message);
+
+ chat.scrollTop = chat.scrollHeight;
+
+ return bubble;
+}
+
+function saveHistory(){
+
+ if(currentMessages.length === 0) return;
+
+ const title = currentMessages[0].text.slice(0,35);
+
+ const existing = conversations.findIndex(
+  item => item.id === currentId
+ );
+
+ const item = {
+  id:currentId,
+  title:title,
+  messages:currentMessages
+ };
+
+ if(existing >= 0){
+  conversations[existing] = item;
+ }else{
+  conversations.unshift(item);
+ }
+
+ localStorage.setItem(
+  "areanlehva_history",
+  JSON.stringify(conversations)
+ );
+
+ renderHistory();
+}
+
+let currentId = Date.now().toString();
+
+function renderHistory(){
+
+ const history = document.getElementById("history");
+ history.innerHTML = "";
+
+ conversations.forEach(item => {
+
+  const div = document.createElement("div");
+  div.className = "history-item";
+  div.textContent = item.title;
+
+  div.onclick = () => loadChat(item.id);
+
+  history.appendChild(div);
+
+ });
+}
+
+function loadSavedHistory(){
+
+ try{
+  conversations = JSON.parse(
+   localStorage.getItem("areanlehva_history") || "[]"
+  );
+ }catch(e){
+  conversations = [];
+ }
+
+ renderHistory();
+}
+
+function loadChat(id){
+
+ const item = conversations.find(x => x.id === id);
+ if(!item) return;
+
+ currentId = item.id;
+ currentMessages = [...item.messages];
+
+ showChat();
+
+ chat.innerHTML = "";
+
+ currentMessages.forEach(msg => {
+  addMessage(msg.text,msg.type);
+ });
+
+}
+
+function newChat(){
+
+ currentId = Date.now().toString();
+ currentMessages = [];
+
+ chat.innerHTML = `
+  <div class="welcome" id="welcome">
+   <h1>Hello! 👋</h1>
+   <p>Welcome to AREANLEHVA AI.</p>
+   <p>Your personal AI learning assistant.</p>
+  </div>
+ `;
+
+ showChat();
+}
+
+function showChat(){
+
+ document.getElementById("chat").style.display = "block";
+ document.getElementById("chatBottom").style.display = "block";
+ document.getElementById("pdfPanel").style.display = "none";
+
+}
+
+function showPDF(){
+
+ document.getElementById("chat").style.display = "none";
+ document.getElementById("chatBottom").style.display = "none";
+ document.getElementById("pdfPanel").style.display = "block";
+
+}
+
 async function sendMessage(){
-  const text = promptInput.value.trim();
 
-  if(!text || sendButton.disabled) return;
+ const text = promptInput.value.trim();
 
-  const selectedLanguage = language.value;
+ if(!text || sendButton.disabled) return;
 
-  const welcome = document.getElementById("welcome");
-  if(welcome) welcome.remove();
+ const selectedLanguage = language.value;
 
-  addMessage(text, "user");
-  promptInput.value = "";
-  sendButton.disabled = true;
+ const welcome = document.getElementById("welcome");
+ if(welcome) welcome.remove();
 
-  const typing = document.createElement("div");
-  typing.className = "message";
-  typing.id = "typing";
-  typing.innerHTML =
-    '<div class="avatar">✦</div>' +
-    '<div class="bubble typing">AREANLEHVA AI is thinking...</div>';
+ addMessage(text,"user");
 
-  chat.appendChild(typing);
+ currentMessages.push({
+  text:text,
+  type:"user"
+ });
+
+ promptInput.value = "";
+ sendButton.disabled = true;
+
+ const typing = addMessage(
+  "AREANLEHVA AI is thinking...",
+  "assistant"
+ );
+
+ typing.classList.add("typing");
+
+ try{
+
+  const response = await fetch(API_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    message:text,
+    language:selectedLanguage
+   })
+  });
+
+  if(!response.ok){
+   throw new Error("AI request failed: " + response.status);
+  }
+
+  if(!response.body){
+   throw new Error("Streaming is not supported");
+  }
+
+  const message = document.createElement("div");
+  message.className = "message";
+
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  avatar.textContent = "✦";
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+
+  message.appendChild(avatar);
+  message.appendChild(bubble);
+
+  chat.appendChild(message);
+
+  typing.parentElement.remove();
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  let fullReply = "";
+
+  while(true){
+
+   const result = await reader.read();
+
+   if(result.done) break;
+
+   const chunk = decoder.decode(
+    result.value,
+    {stream:true}
+   );
+
+   fullReply += chunk;
+
+   bubble.textContent = fullReply;
+
+   chat.scrollTop = chat.scrollHeight;
+
+  }
+
+  fullReply += decoder.decode();
+
+  bubble.textContent = fullReply;
+
+  if(!fullReply.trim()){
+   throw new Error("Empty AI response");
+  }
+
+  currentMessages.push({
+   text:fullReply,
+   type:"assistant"
+  });
+
+  saveHistory();
+
+ }catch(error){
+
+  console.error(error);
+
+  typing.parentElement?.remove();
+
+  addMessage(
+   "Sorry! Something went wrong. Please try again.",
+   "assistant"
+  );
+
+ }finally{
+
+  sendButton.disabled = false;
+  promptInput.focus();
   chat.scrollTop = chat.scrollHeight;
 
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: text,
-        language: selectedLanguage
-      })
-    });
+ }
 
-    if(!response.ok){
-      const errorText = await response.text();
-      throw new Error(errorText || "AI request failed");
-    }
-
-    if(!response.body){
-      throw new Error("Streaming is not supported.");
-    }
-
-    const oldTyping = document.getElementById("typing");
-    if(oldTyping) oldTyping.remove();
-
-    const message = document.createElement("div");
-    message.className = "message";
-
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    avatar.textContent = "✦";
-
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-
-    message.appendChild(avatar);
-    message.appendChild(bubble);
-    chat.appendChild(message);
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-
-    let fullReply = "";
-
-    while(true){
-      const { value, done } = await reader.read();
-
-      if(done) break;
-
-      const chunk = decoder.decode(value, {stream:true});
-      fullReply += chunk;
-      bubble.textContent = fullReply;
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    fullReply += decoder.decode();
-    bubble.textContent = fullReply;
-
-    if(!fullReply.trim()){
-      throw new Error("Empty AI response");
-    }
-
-  }catch(error){
-    console.error("Chat error:", error);
-
-    const oldTyping = document.getElementById("typing");
-    if(oldTyping) oldTyping.remove();
-
-    addMessage(
-      "Sorry! Something went wrong. Please try again.",
-      "assistant"
-    );
-
-  }finally{
-    const oldTyping = document.getElementById("typing");
-    if(oldTyping) oldTyping.remove();
-
-    sendButton.disabled = false;
-    promptInput.focus();
-    chat.scrollTop = chat.scrollHeight;
-  }
 }
+
+promptInput.addEventListener("keydown",function(e){
+
+ if(e.key === "Enter"){
+  sendMessage();
+ }
+
+});
+
+async function generateNotes(){
+
+ const file = document.getElementById("pdfFile").files[0];
+ const button = document.getElementById("pdfButton");
+ const result = document.getElementById("notesResult");
+
+ if(!file){
+  alert("Please select a PDF file.");
+  return;
+ }
+
+ if(file.type !== "application/pdf"){
+  alert("Please select a valid PDF file.");
+  return;
+ }
+
+ if(file.size > 8 * 1024 * 1024){
+  alert("PDF must be smaller than 8 MB.");
+  return;
+ }
+
+ button.disabled = true;
+ button.textContent = "Generating...";
+ result.textContent = "Please wait...";
+
+ try{
+
+  const reader = new FileReader();
+
+  const base64 = await new Promise((resolve,reject)=>{
+
+   reader.onload = () => resolve(reader.result);
+   reader.onerror = reject;
+   reader.readAsDataURL(file);
+
+  });
+
+  const response = await fetch(PDF_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    pdf:base64,
+    noteType:document.getElementById("noteType").value,
+    language:language.value
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "PDF generation failed");
+  }
+
+  result.textContent = data.notes || "No notes returned.";
+
+ }catch(error){
+
+  console.error(error);
+  result.textContent = "Error: " + error.message;
+
+ }finally{
+
+  button.disabled = false;
+  button.textContent = "Generate Notes";
+
+ }
+
+}
+
+loadSavedHistory();
+
+</script>
+
+</body>
+</html>
